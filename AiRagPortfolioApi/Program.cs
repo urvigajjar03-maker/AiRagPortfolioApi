@@ -145,3 +145,6 @@ static float CosineSimilarity(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
 }
 
 public record AskRequest(string Question);
+
+
+//To Check Create api Link : https://aistudio.google.com/u/1/api-keys

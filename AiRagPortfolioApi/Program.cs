@@ -38,7 +38,6 @@ app.UseSwaggerUI();
 
 const string collectionName = "hr_policy_docs";
 
-// 1. PDF અપલોડ Endpoint
 app.MapPost("/api/rag/upload", async (
     IFormFile file,
     PdfService pdfService,
@@ -46,7 +45,7 @@ app.MapPost("/api/rag/upload", async (
     ITextEmbeddingGenerationService embeddingService) =>
 {
     if (file == null || file.Length == 0)
-        return Results.BadRequest("કૃપા કરીને PDF ફાઈલ અપલોડ કરો.");
+        return Results.BadRequest("Please upload your PDF file.");
 
     using var stream = file.OpenReadStream();
     var chunks = pdfService.ExtractChunks(stream, chunkSize: 150);
@@ -63,7 +62,7 @@ app.MapPost("/api/rag/upload", async (
         });
     }
 
-    return Results.Ok(new { message = $"{file.FileName} સફળતાપૂર્વક RAM માં સેવ થઈ ગઈ!", totalChunks = chunks.Count });
+    return Results.Ok(new { message = $"{file.FileName} added sucessfully..!", totalChunks = chunks.Count });
 }).DisableAntiforgery();
 
 app.MapPost("/api/rag/ask", async (
@@ -73,17 +72,15 @@ app.MapPost("/api/rag/ask", async (
     IConfiguration config) =>
 {
     if (memoryDb.Count == 0)
-        return Results.BadRequest("પહેલાં PDF ફાઈલ અપલોડ કરો.");
+        return Results.BadRequest("First, please upload the PDF file.");
 
     var apiKey = config["AiSettings:ApiKey"]!;
     var chatModel = config["AiSettings:ChatModel"]!;
 
-    // જો ભૂલથી "models/" લખ્યું હોય તો કાઢી નાખશે
     chatModel = chatModel.Replace("models/", "").Trim();
 
     var questionVector = await embeddingService.GenerateEmbeddingAsync(request.Question);
 
-    // RAM માંથી સૌથી નજીકના 3 ફકરા શોધવા (Cosine Similarity)
     var topChunks = memoryDb
         .Select(c => new { Chunk = c, Score = CosineSimilarity(questionVector.Span, c.Embedding.Span) })
         .OrderByDescending(x => x.Score)
@@ -119,7 +116,6 @@ app.MapPost("/api/rag/ask", async (
 
     if (!response.IsSuccessStatusCode)
     {
-        // અહીં Google નો અસલી Error મેસેજ સીધો દેખાશે
         return Results.Problem($"Gemini API Error ({response.StatusCode}) on URL [{chatModel}]: {responseText}");
     }
 
